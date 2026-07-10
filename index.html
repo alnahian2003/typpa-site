@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Typpa — Practice typing on the internet you already read</title>
+<meta name="description" content="Free browser extension: select text on any webpage and type right over it. Timed tests, stats, streaks & keyboard heatmaps. No account, no ads, 100% local." />
+<meta property="og:title" content="Typpa — turn any webpage into your typing tutor" />
+<meta property="og:description" content="Select text on any site and type over it, in the page's own font. Free forever. 100% private." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B110D'/%3E%3Ctext x='32' y='45' font-family='monospace' font-size='38' font-weight='700' fill='%2346E087' text-anchor='middle'%3ET%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ═══════════════════════════════════════════════════════════
+   Typpa site — "a dark tool over the light web"
+   ink ground = the extension's world · paper panels = webpages
+   ═══════════════════════════════════════════════════════════ */
+:root {
+  --ink: #0B110D;
+  --moss: #131C15;
+  --moss-2: #1B281F;
+  --line: #2A3B2F;
+  --bone: #EBF1EA;
+  --sage: #93A796;
+  --spring: #46E087;
+  --spring-soft: rgba(70, 224, 135, .12);
+  --fern: #156A3C;
+  --paper: #F5F4EE;
+  --paper-2: #ECEBE2;
+  --paper-line: #DBDACE;
+  --paper-ink: #20261F;
+  --paper-sage: #5B6A5D;
+  --red: #E5484D;
+  --disp: "Bricolage Grotesque", Georgia, serif;
+  --body: "Instrument Sans", -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+* { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--body);
+  font-size: 16.5px;
+  line-height: 1.65;
+  overflow-x: clip;
+}
+::selection { background: var(--spring); color: var(--ink); }
+a { color: var(--spring); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--spring); outline-offset: 3px; border-radius: 4px; }
+img, svg { vertical-align: middle; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+@media (max-width: 640px) { .wrap { padding: 0 20px; } }
+
+.eyebrow {
+  font: 600 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  color: var(--spring);
+  display: block;
+  margin-bottom: 16px;
+}
+h2 {
+  font: 800 clamp(30px, 4.5vw, 46px)/1.08 var(--disp);
+  letter-spacing: -.02em;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.sub { color: var(--sage); font-size: 18px; max-width: 60ch; margin: 0; }
+kbd {
+  font: 600 .82em var(--mono);
+  background: var(--moss-2);
+  border: 1px solid var(--line);
+  border-bottom-width: 2.5px;
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: var(--bone);
+  white-space: nowrap;
+}
+.paper-scope kbd { background: var(--paper-2); border-color: var(--paper-line); color: var(--paper-ink); }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  font: 600 16px var(--body);
+  text-decoration: none; cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--moss-2);
+  color: var(--bone);
+  border-radius: 12px;
+  padding: 14px 24px;
+  transition: transform .12s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+.btn:hover { transform: translateY(-2px); border-color: var(--spring); }
+.btn:active { transform: translateY(0) scale(.99); }
+.btn-cta {
+  background: var(--spring);
+  border-color: var(--spring);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 0 0 0 var(--spring-soft), 0 8px 24px -8px rgba(70, 224, 135, .55);
+}
+.btn-cta:hover { box-shadow: 0 0 0 6px var(--spring-soft), 0 12px 32px -8px rgba(70, 224, 135, .6); border-color: var(--spring); }
+.btn-lg { font-size: 17.5px; padding: 17px 30px; border-radius: 14px; }
+.btn svg { flex-shrink: 0; }
+
+/* ── Nav ── */
+.nav {
+  position: sticky; top: 0; z-index: 60;
+  background: color-mix(in srgb, var(--ink) 84%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.nav-in { display: flex; align-items: center; justify-content: space-between; height: 66px; }
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font: 800 22px var(--disp); letter-spacing: -.02em;
+  color: var(--bone); text-decoration: none;
+}
+.logo i {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 9px;
+  background: var(--spring); color: var(--ink);
+  font: 700 18px var(--mono); font-style: normal;
+}
+.nav-links { display: flex; align-items: center; gap: 2px; }
+.nav-links a:not(.btn) {
+  color: var(--sage); text-decoration: none;
+  font: 500 14.5px var(--body);
+  padding: 9px 13px; border-radius: 8px;
+  transition: color .15s;
+}
+.nav-links a:not(.btn):hover { color: var(--bone); }
+.nav-links .btn { padding: 9px 18px; font-size: 14px; margin-left: 10px; }
+@media (max-width: 760px) { .nav-links a:not(.btn) { display: none; } }
+
+/* ── Hero ── */
+.hero { padding: 96px 0 84px; position: relative; }
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(52% 42% at 24% 0%, rgba(70, 224, 135, .09), transparent 70%);
+}
+.hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 56px; align-items: center; position: relative; }
+@media (max-width: 940px) { .hero-grid { grid-template-columns: 1fr; gap: 44px; } }
+h1 {
+  font: 800 clamp(40px, 6.2vw, 68px)/1.02 var(--disp);
+  letter-spacing: -.025em;
+  margin: 0 0 22px;
+  text-wrap: balance;
+}
+/* the auto-typing line — the product, as typography */
+.typeline { display: inline-block; font-family: var(--mono); font-weight: 600; letter-spacing: -.01em; }
+.typeline .g { color: color-mix(in srgb, var(--bone) 26%, transparent); transition: color .05s; }
+.typeline .g.lit { color: var(--spring); }
+.typeline .tcaret {
+  display: inline-block; width: .52em; height: .95em;
+  background: var(--spring); border-radius: 2px;
+  vertical-align: -.12em; margin-left: 2px;
+  animation: hblink 1s steps(1) infinite;
+}
+@keyframes hblink { 50% { opacity: .15; } }
+.hero .sub { font-size: 19px; margin-bottom: 32px; }
+.cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 18px; }
+.js-browser-logo { border-radius: 4px; }
+.assure { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; }
+.assure span { display: inline-flex; align-items: center; gap: 7px; font: 500 14px var(--body); color: var(--sage); }
+.assure svg { color: var(--spring); }
+
+/* ── Popup-replica demo card ── */
+.demo {
+  background: var(--moss);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 22px 22px 18px;
+  box-shadow: 0 1px 0 rgba(235, 241, 234, .06) inset, 0 24px 60px -24px rgba(0, 0, 0, .7);
+}
+.demo-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.demo-brand { display: flex; align-items: center; gap: 8px; font: 700 15px var(--mono); color: var(--spring); }
+.demo-brand i { width: 8px; height: 8px; border-radius: 50%; background: var(--spring); font-style: normal; }
+.demo-stats { display: flex; gap: 14px; font: 600 14.5px var(--mono); color: var(--spring); font-variant-numeric: tabular-nums; }
+.demo-stats .dim { color: var(--sage); font-weight: 400; }
+.type-area {
+  position: relative; cursor: text; outline: none; border-radius: 10px;
+  font: 500 19.5px/1.95 var(--mono);
+  min-height: 118px;
+  user-select: none;
+}
+.type-words { display: flex; flex-wrap: wrap; gap: 0 .56em; color: var(--sage); position: relative; }
+.type-words .w { white-space: nowrap; }
+.type-words .c.ok { color: var(--bone); }
+.type-words .c.bad { color: var(--red); }
+.dcaret {
+  position: absolute; width: 2.5px; border-radius: 2px; background: var(--spring);
+  box-shadow: 0 0 8px rgba(70, 224, 135, .6);
+  transition: left .08s ease-out, top .08s ease-out;
+  animation: hblink 1.1s steps(1) infinite;
+}
+.type-area.idle .type-words { opacity: .38; filter: blur(2.5px); }
+.type-hint {
+  position: absolute; inset: 0; z-index: 2;
+  display: none; align-items: center; justify-content: center;
+  font: 600 15px var(--body); color: var(--bone); text-align: center;
+}
+.type-area.idle .type-hint { display: flex; }
+.demo-foot {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+  font: 500 13px var(--body); color: var(--sage);
+}
+.demo-result .fb { color: var(--spring); font: 600 15.5px var(--body); margin-bottom: 12px; }
+.demo-result .big { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.demo-result .big b { font: 700 50px/1 var(--mono); color: var(--spring); font-variant-numeric: tabular-nums; }
+.demo-result .big span { color: var(--sage); font-size: 14px; }
+.demo-result .small { color: var(--sage); font-size: 14px; margin-bottom: 18px; }
+
+/* ── Marquee fact strip ── */
+.strip { border-block: 1px solid var(--line); padding: 18px 0; overflow: hidden; }
+.strip-in {
+  display: flex; gap: 48px; white-space: nowrap; width: max-content;
+  font: 600 14px var(--mono); color: var(--sage);
+  animation: slide 36s linear infinite;
+}
+.strip-in span { display: inline-flex; align-items: center; gap: 10px; }
+.strip-in b { color: var(--spring); font-weight: 700; }
+@keyframes slide { to { transform: translateX(-50%); } }
+
+/* ── How it works (paper world) ── */
+.paper-scope { background: var(--paper); color: var(--paper-ink); }
+.paper-scope h2 { color: var(--paper-ink); }
+.paper-scope .eyebrow { color: var(--fern); }
+.paper-scope .sub { color: var(--paper-sage); }
+.how { padding: 92px 0 96px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 44px 0 48px; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+.step {
+  background: #FDFDFA;
+  border: 1px solid var(--paper-line);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 6px rgba(32, 38, 31, .04);
+}
+.step-n {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--fern); color: #fff;
+  font: 700 14px var(--mono);
+  margin-bottom: 14px;
+}
+.step h3 { font: 700 18px var(--disp); margin: 0 0 6px; }
+.step p { font-size: 15px; color: var(--paper-sage); margin: 0; line-height: 1.6; }
+.step p b { color: var(--paper-ink); }
+
+/* the interactive article */
+.stage { position: relative; }
+.ip-pill {
+  position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: 999px; padding: 10px 20px;
+  display: flex; gap: 14px; align-items: center;
+  font: 600 13.5px var(--mono); font-variant-numeric: tabular-nums;
+  box-shadow: 0 14px 36px -10px rgba(0, 0, 0, .45);
+  white-space: nowrap; z-index: 5;
+}
+.ip-pill .lg { color: var(--spring); }
+.ip-pill .dm { color: var(--sage); font-weight: 400; }
+.article {
+  background: #FDFDFB;
+  border: 1px solid var(--paper-line);
+  border-radius: 18px;
+  padding: 40px 46px 44px;
+  max-width: 780px; margin: 0 auto;
+  box-shadow: 0 6px 20px rgba(32, 38, 31, .06);
+}
+@media (max-width: 640px) { .article { padding: 28px 22px; } }
+.article h3 { font: 700 30px/1.15 Georgia, "Times New Roman", serif; margin: 0 0 6px; }
+.article .byline { font: 400 13px var(--body); color: #9aa09a; margin-bottom: 18px; }
+.article p {
+  font: 400 18.5px/1.9 Georgia, "Times New Roman", serif;
+  margin: 0; color: #22281f;
+}
+.article.live { user-select: none; }
+.article p .c { transition: opacity .09s, color .09s; }
+.article p .c.pend { opacity: .28; }
+.article p .c.ok { opacity: 1; }
+.article p .c.bad { color: var(--red); opacity: 1; text-decoration: underline; }
+.article p .c.cur { box-shadow: -2px 0 0 0 var(--fern); animation: hblink 1.1s steps(1) infinite; }
+.stage-cta { text-align: center; margin-top: 30px; }
+.stage-cta .hintline { font: 500 14px var(--body); color: var(--paper-sage); margin-top: 14px; }
+
+/* ── Features (ink world) ── */
+.features { padding: 96px 0; }
+.fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 46px; }
+@media (max-width: 940px) { .fgrid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .fgrid { grid-template-columns: 1fr; } }
+.fcard {
+  background: var(--moss);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 26px;
+  transition: border-color .2s, transform .2s;
+}
+.fcard:hover { border-color: color-mix(in srgb, var(--spring) 55%, var(--line)); transform: translateY(-3px); }
+.fcard .fi {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--spring-soft); color: var(--spring);
+  margin-bottom: 16px;
+}
+.fcard h3 { font: 700 19px var(--disp); margin: 0 0 8px; }
+.fcard p { font-size: 15px; color: var(--sage); margin: 0; line-height: 1.65; }
+.fcard p b { color: var(--bone); font-weight: 600; }
+.heat { display: flex; flex-direction: column; gap: 5px; margin-top: 16px; }
+.heat div { display: flex; gap: 5px; }
+.heat i {
+  width: 24px; height: 24px; border-radius: 6px;
+  background: var(--moss-2); border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font: 500 10.5px var(--mono); color: var(--sage); font-style: normal;
+}
+.heat .h1 { background: color-mix(in srgb, var(--red) 28%, var(--moss-2)); }
+.heat .h2 { background: color-mix(in srgb, var(--red) 55%, var(--moss-2)); color: #fff; }
+.heat .h3 { background: color-mix(in srgb, var(--red) 85%, var(--moss-2)); color: #fff; }
+
+/* ── Comparison ── */
+.compare { padding: 8px 0 96px; }
+.ctable {
+  width: 100%; max-width: 760px; margin: 44px auto 0;
+  border-collapse: separate; border-spacing: 0;
+  background: var(--moss); border: 1px solid var(--line); border-radius: 18px;
+  overflow: hidden;
+  font-size: 15.5px;
+}
+.ctable th, .ctable td { padding: 15px 22px; text-align: left; border-bottom: 1px solid var(--line); }
+.ctable tr:last-child td { border-bottom: none; }
+.ctable thead th { font: 700 15px var(--disp); background: var(--moss-2); }
+.ctable thead th:nth-child(2) { color: var(--spring); }
+.ctable thead th:nth-child(3) { color: var(--sage); font-weight: 600; }
+.ctable td:first-child { color: var(--sage); font-weight: 500; }
+.ctable td:nth-child(2) { color: var(--bone); font-weight: 600; }
+.ctable td:nth-child(3) { color: var(--sage); }
+.yes { color: var(--spring); font-weight: 700; }
+.no { color: var(--red); }
+.table-scroll { overflow-x: auto; }
+
+/* ── Themes (popup mockup) ── */
+.themes { padding: 0 0 96px; }
+.theme-flex { display: grid; grid-template-columns: 1fr 1fr; gap: 52px; align-items: center; margin-top: 12px; }
+@media (max-width: 860px) { .theme-flex { grid-template-columns: 1fr; gap: 36px; } }
+.swatches { display: flex; gap: 14px; margin-top: 28px; }
+.sw {
+  width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+  border: 3px solid transparent; padding: 0;
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, .5);
+  transition: transform .15s, border-color .15s;
+}
+.sw:hover { transform: scale(1.14); }
+.sw.on { border-color: var(--bone); }
+.sw-label { font: 500 14.5px var(--mono); color: var(--sage); margin-top: 14px; }
+/* mockup card themed via data-t */
+.pp-mock {
+  --m-bg: #0e1511; --m-sur: #1e2b22; --m-line: #2c4033; --m-tx: #e5efe8; --m-sb: #93a89a; --m-ac: #4ade80; --m-actx: #08130c;
+  background: var(--m-bg); border: 1px solid var(--m-line); border-radius: 20px;
+  padding: 20px; max-width: 400px; width: 100%; margin: 0 auto;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .65);
+  transition: background .25s, border-color .25s;
+  font-family: var(--mono);
+}
+.pp-mock[data-t="dark"]   { --m-bg:#0f1116; --m-sur:#1f242e; --m-line:#2b313d; --m-tx:#eceef3; --m-sb:#99a1b0; --m-ac:#e2b714; --m-actx:#16130a; }
+.pp-mock[data-t="light"]  { --m-bg:#f6f5f0; --m-sur:#f0efe9; --m-line:#dcdad0; --m-tx:#23252b; --m-sb:#5d6470; --m-ac:#d9a514; --m-actx:#241d07; }
+.pp-mock[data-t="ocean"]  { --m-bg:#0c141f; --m-sur:#1a2a3c; --m-line:#27394e; --m-tx:#e3eef7; --m-sb:#93a8bd; --m-ac:#57c7ff; --m-actx:#06131d; }
+.pp-mock[data-t="rose"]   { --m-bg:#161018; --m-sur:#2b2231; --m-line:#3d3045; --m-tx:#f2e9f4; --m-sb:#ab9db4; --m-ac:#f472b6; --m-actx:#200d18; }
+.pp-mock .mk-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.pp-mock .mk-logo { font: 700 15px var(--mono); color: var(--m-ac); }
+.pp-mock .mk-chips { display: flex; gap: 6px; }
+.pp-mock .mk-chips span {
+  font: 600 11px var(--mono); color: var(--m-sb);
+  border: 1px solid var(--m-line); border-radius: 6px; padding: 3px 8px;
+}
+.pp-mock .mk-chips .sel { background: var(--m-ac); color: var(--m-actx); border-color: var(--m-ac); }
+.pp-mock .mk-words {
+  background: var(--m-sur); border: 1px solid var(--m-line); border-radius: 12px;
+  padding: 16px; font: 500 15.5px/1.9 var(--mono); color: var(--m-sb);
+}
+.pp-mock .mk-words b { color: var(--m-tx); font-weight: 500; }
+.pp-mock .mk-words i { font-style: normal; border-left: 2px solid var(--m-ac); animation: hblink 1.1s steps(1) infinite; }
+.pp-mock .mk-foot { display: flex; justify-content: space-between; margin-top: 12px; font: 600 12.5px var(--mono); color: var(--m-ac); }
+.pp-mock .mk-foot span:last-child { color: var(--m-sb); font-weight: 400; }
+
+/* ── FAQ ── */
+.faq { padding: 0 0 96px; }
+.faq-list { max-width: 760px; margin: 40px auto 0; display: flex; flex-direction: column; gap: 12px; }
+.faq details {
+  background: var(--moss); border: 1px solid var(--line); border-radius: 14px;
+  padding: 0 22px;
+  transition: border-color .2s;
+}
+.faq details[open] { border-color: color-mix(in srgb, var(--spring) 45%, var(--line)); }
+.faq summary {
+  font: 600 16.5px var(--body); cursor: pointer; list-style: none;
+  padding: 18px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font: 500 22px var(--mono); color: var(--spring); transition: transform .2s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { margin: 0 0 20px; color: var(--sage); font-size: 15.5px; }
+
+/* ── Final CTA ── */
+.final { padding: 20px 0 110px; text-align: center; }
+.final h2 { font-size: clamp(34px, 5vw, 54px); }
+.final .sub { margin: 0 auto 34px; }
+
+/* ── Footer ── */
+footer { border-top: 1px solid var(--line); padding: 44px 0 52px; }
+.foot-in { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.foot-in p { margin: 0; color: var(--sage); font-size: 14px; }
+.socials { display: flex; gap: 10px; }
+.socials a {
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 11px;
+  background: var(--moss); border: 1px solid var(--line); color: var(--sage);
+  transition: color .15s, border-color .15s, transform .12s;
+}
+.socials a:hover { color: var(--spring); border-color: var(--spring); transform: translateY(-2px); }
+
+/* ── Reveal ── */
+.rv { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s ease; }
+.rv.in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .rv { opacity: 1; transform: none; }
+  .strip-in { animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Main">
+  <div class="wrap nav-in">
+    <a class="logo" href="#top"><i>T</i>typpa</a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#themes">Themes</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-cta js-install" href="https://github.com/alnahian2003/typpa">Add to Chrome</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ Hero ═══ -->
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Practice typing on the pages <span class="typeline" id="typeline" aria-label="you already read."></span></h1>
+      <p class="sub">Typpa is a free extension that turns any webpage into your typing tutor. Select text, press <kbd>Alt</kbd>+<kbd>K</kbd>, and type right over the article — in the site's own font.</p>
+      <div class="cta-row">
+        <a class="btn btn-cta btn-lg js-install" href="https://github.com/alnahian2003/typpa">
+          <img class="js-browser-logo" src="" alt="" width="22" height="22" hidden />
+          <span class="js-install-label">Add to Chrome</span>
+        </a>
+        <a class="btn btn-lg" href="https://github.com/alnahian2003/typpa">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.66.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.2.68.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          Star on GitHub
+        </a>
+      </div>
+      <div class="assure">
+        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Free forever</span>
+        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>No account</span>
+        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Nothing leaves your device</span>
+      </div>
+    </div>
+
+    <div class="demo rv" id="try">
+      <div class="demo-top">
+        <span class="demo-brand"><i></i>typpa · 10 words</span>
+        <span class="demo-stats"><span id="d1-prog">1/10</span><span class="dim" id="d1-wpm"></span></span>
+      </div>
+      <div id="d1-stage"></div>
+      <div class="demo-foot">
+        <span>Real engine, real feedback — go on, type.</span>
+        <span><kbd>Tab</kbd> restart</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ Fact strip ═══ -->
+<div class="strip" aria-hidden="true">
+  <div class="strip-in" id="strip">
+    <span><b>0</b> ads</span><span><b>0</b> sign-ups</span><span><b>0</b> paywalls</span><span><b>0</b> tracking</span>
+    <span><b>5</b> themes, all free</span><span><b>3</b> ways to practice</span><span><b>1</b> shortcut to remember</span><span><b>∞</b> pages to type on</span>
+  </div>
+</div>
+
+<!-- ═══ How it works (paper) ═══ -->
+<section class="paper-scope how" id="how">
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h2>The reading is the practice.</h2>
+    <p class="sub">Three steps, no setup. The page you're on becomes the lesson.</p>
+
+    <div class="steps">
+      <div class="step rv">
+        <span class="step-n">1</span>
+        <h3>Select any text</h3>
+        <p>A news story, a recipe, a Wikipedia rabbit hole — <b>anything you can highlight</b> on any website.</p>
+      </div>
+      <div class="step rv">
+        <span class="step-n">2</span>
+        <h3>Press <kbd>Alt</kbd>+<kbd>K</kbd></h3>
+        <p>Or right-click → <b>"Practice typing this text."</b> The selection dims and a small HUD appears.</p>
+      </div>
+      <div class="step rv">
+        <span class="step-n">3</span>
+        <h3>Type it back to life</h3>
+        <p>Letters relight as you hit them, mistakes turn red, live WPM ticks along. <b>Esc restores the page perfectly.</b></p>
+      </div>
+    </div>
+
+    <div class="stage rv">
+      <div class="ip-pill" id="ip-pill" hidden>
+        <span class="lg">typpa</span><span id="ip-prog">1/30</span><span class="dm" id="ip-wpm"></span><span class="dm">esc to stop</span>
+      </div>
+      <div class="article" id="ip-article">
+        <h3>Touch typing</h3>
+        <div class="byline">From Wikipedia, the free encyclopedia</div>
+        <p id="ip-text">Touch typing is a style of typing where muscle memory finds the keys without using the sense of sight, allowing much faster speeds and better focus on the words themselves.</p>
+      </div>
+    </div>
+    <div class="stage-cta">
+      <button class="btn btn-cta" id="ip-start">Try it — type over this article</button>
+      <p class="hintline" id="ip-hint" hidden>Just start typing the dimmed words. <kbd>Esc</kbd> resets everything.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Features ═══ -->
+<section class="features" id="features">
+  <div class="wrap">
+    <span class="eyebrow">Everything included, nothing gated</span>
+    <h2>A complete trainer, not just a trick.</h2>
+    <p class="sub">The in-place mode is the headline. The rest is a full typing platform.</p>
+
+    <div class="fgrid">
+      <div class="fcard rv">
+        <div class="fi"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+        <h3>Four practice modes</h3>
+        <p>Timed sprints (15/30/60s), word counts, famous quotes, or <b>paste your own text</b> — notes, lyrics, homework, anything.</p>
+      </div>
+      <div class="fcard rv">
+        <div class="fi"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></div>
+        <h3>Stats that coach you</h3>
+        <p>WPM trends, streaks, personal bests — and a <b>keyboard heatmap</b> that exposes exactly which keys you miss.</p>
+        <div class="heat" aria-hidden="true">
+          <div><i>q</i><i>w</i><i class="h2">e</i><i class="h3">r</i><i class="h1">t</i><i>y</i><i>u</i><i class="h1">i</i><i>o</i><i>p</i></div>
+          <div style="padding-left:12px"><i class="h1">a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div>
+        </div>
+      </div>
+      <div class="fcard rv">
+        <div class="fi"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+        <h3>Difficulty that bites</h3>
+        <p><b>Expert</b> ends the test on a wrong word. <b>Master</b> ends it on a single wrong keystroke. Good luck.</p>
+      </div>
+      <div class="fcard rv">
+        <div class="fi"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M7.5 16h9"/></svg></div>
+        <h3>Dvorak &amp; Colemak</h3>
+        <p>Learning one of those alternative keyboard layouts? <b>Practice it inside Typpa</b> without changing anything on your computer.</p>
+      </div>
+      <div class="fcard rv">
+        <div class="fi"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <h3>Private, period.</h3>
+        <p>Typpa <b>never sends your typing anywhere</b>. Everything stays on your own computer — there is nothing to leak, ever.</p>
+      </div>
+      <div class="fcard rv">
+        <div class="fi"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></div>
+        <h3>Free. Actually free.</h3>
+        <p>Every theme, mode, and stat. <b>No pro tier, no trial, no ads.</b> Built by one person who wanted it to exist.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Comparison ═══ -->
+<section class="compare">
+  <div class="wrap">
+    <span class="eyebrow">Why switch</span>
+    <h2>Typing sites make you visit them. Typpa comes with you.</h2>
+    <div class="table-scroll rv">
+      <table class="ctable">
+        <thead>
+          <tr><th scope="col"></th><th scope="col">Typpa</th><th scope="col">Typical typing sites</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Practice on real webpages</td><td><span class="yes">✓</span> Any site, in place</td><td><span class="no">✗</span> Their words, their tab</td></tr>
+          <tr><td>Price</td><td>Free forever</td><td>Free tier + paid plans</td></tr>
+          <tr><td>Account required</td><td><span class="yes">✓</span> Never</td><td>Usually, for stats</td></tr>
+          <tr><td>Where your data lives</td><td>Your device only</td><td>Their servers</td></tr>
+          <tr><td>Ads &amp; tracking</td><td><span class="yes">✓</span> None</td><td>Often</td></tr>
+          <tr><td>Works while you read</td><td><span class="yes">✓</span> That's the point</td><td><span class="no">✗</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Themes ═══ -->
+<section class="themes" id="themes">
+  <div class="wrap">
+    <div class="theme-flex">
+      <div>
+        <span class="eyebrow">Make it yours</span>
+        <h2>Five themes. Zero locked.</h2>
+        <p class="sub">Forest is the default. Click a swatch to preview the popup in every theme — exactly what ships in the extension.</p>
+        <div class="swatches" role="group" aria-label="Theme preview picker">
+          <button class="sw on" data-t="forest" style="background:#4ade80" aria-label="Preview forest theme"></button>
+          <button class="sw" data-t="dark"   style="background:#e2b714" aria-label="Preview dark theme"></button>
+          <button class="sw" data-t="light"  style="background:#f0efe9" aria-label="Preview light theme"></button>
+          <button class="sw" data-t="ocean"  style="background:#57c7ff" aria-label="Preview ocean theme"></button>
+          <button class="sw" data-t="rose"   style="background:#f472b6" aria-label="Preview rose theme"></button>
+        </div>
+        <p class="sw-label" id="sw-label">forest — the default</p>
+      </div>
+      <div class="pp-mock rv" data-t="forest" id="pp-mock" aria-hidden="true">
+        <div class="mk-top">
+          <span class="mk-logo">⌨ typpa</span>
+          <div class="mk-chips"><span class="sel">30s</span><span>words</span><span>quote</span></div>
+        </div>
+        <div class="mk-words"><b>the quick brown</b><i></i> fox jumps over the lazy dog and keeps a steady rhythm going</div>
+        <div class="mk-foot"><span>23s · 74 wpm</span><span>tab — restart</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FAQ ═══ -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <span class="eyebrow">Questions</span>
+    <h2>Fair things to ask.</h2>
+    <div class="faq-list">
+      <details class="rv">
+        <summary>Is it actually free, or "free until it isn't"?</summary>
+        <p>Actually free. There is no paid version hiding anywhere — every theme, every mode, and every stat is unlocked from day one. The only button that isn't a feature is "say hi".</p>
+      </details>
+      <details class="rv">
+        <summary>Where does my typing data go?</summary>
+        <p>Nowhere. There's no account and no cloud — your practice history lives on your own computer, and you can download a copy or erase it completely, anytime.</p>
+      </details>
+      <details class="rv">
+        <summary>Which browsers does it work with?</summary>
+        <p>Chrome, Edge, Brave, and Firefox. One click from your browser's extension store and you're in — no setup afterwards.</p>
+      </details>
+      <details class="rv">
+        <summary>Does it work on every website?</summary>
+        <p>Almost — any normal webpage works. A few special pages (like your browser's own settings screens) are off-limits for safety reasons, and Typpa will simply tell you if a page can't be used.</p>
+      </details>
+      <details class="rv">
+        <summary>Can I practice my own text?</summary>
+        <p>Yes — paste anything into the popup's custom mode: an email you're drafting, song lyrics, study notes. Multiple lines work too; a little ↵ mark shows you where to press Enter.</p>
+      </details>
+      <details class="rv">
+        <summary>What if Alt+K already does something on my computer?</summary>
+        <p>You can change any of Typpa's shortcuts from your browser's extension-shortcut settings — the defaults are just suggestions.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Final CTA ═══ -->
+<section class="final">
+  <div class="wrap">
+    <h2>Your keyboard is waiting.</h2>
+    <p class="sub">Install Typpa, highlight any paragraph, and see your first WPM within the minute.</p>
+    <a class="btn btn-cta btn-lg js-install" href="https://github.com/alnahian2003/typpa"><img class="js-browser-logo" src="" alt="" width="22" height="22" hidden />&nbsp;<span class="js-install-label">Add to Chrome</span>&nbsp;— it's free</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <p>Typpa is free, forever · made with ♥ by <a href="https://github.com/alnahian2003">Al Nahian</a></p>
+    <div class="socials">
+      <a href="https://github.com/alnahian2003" aria-label="GitHub"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.1-.74.4-1.25.72-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.66.41.35.77 1.05.77 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.2.68.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+      <a href="https://www.linkedin.com/in/alnahian2003" aria-label="LinkedIn"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.36V9h3.41v1.56h.05c.47-.9 1.63-1.85 3.36-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45z"/></svg></a>
+      <a href="https://x.com/alnahian2003" aria-label="X / Twitter"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2.1h3.68l-8.04 9.19L24 23.9h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 2.1h7.59l5.24 6.93L18.9 2.1zm-1.29 19.6h2.04L6.49 4.16H4.3l13.31 17.54z"/></svg></a>
+      <a href="https://facebook.com/alnahian2003" aria-label="Facebook"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07c0 6.02 4.39 11.02 10.13 11.93v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.09 24 12.07z"/></svg></a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   EDIT ME once store listings are approved — install buttons use
+   these automatically; null falls back to the GitHub repo.
+   ════════════════════════════════════════════════════════════ */
+const STORE_LINKS = {
+  chrome:  null, // "https://chromewebstore.google.com/detail/…"
+  edge:    null, // "https://microsoftedge.microsoft.com/addons/detail/…"
+  firefox: null  // "https://addons.mozilla.org/firefox/addon/typpa/"
+};
+const GITHUB_URL = "https://github.com/alnahian2003/typpa";
+const INSTALL_FALLBACK = GITHUB_URL + "#-install";
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ── Smart browser detection → CTA ── */
+(async () => {
+  const ua = navigator.userAgent;
+  let b = { name: "Chrome", store: "chrome" };
+  if (ua.includes("Firefox")) b = { name: "Firefox", store: "firefox" };
+  else if (ua.includes("Edg/")) b = { name: "Edge", store: "edge" };
+  else if (ua.includes("OPR/")) b = { name: "Opera", store: "chrome" };
+  else if (navigator.brave && await navigator.brave.isBrave?.().catch(() => false)) b = { name: "Brave", store: "chrome" };
+
+  const link = STORE_LINKS[b.store] || INSTALL_FALLBACK;
+  document.querySelectorAll(".js-install").forEach((a) => { a.href = link; });
+  document.querySelectorAll(".js-install-label").forEach((el) => { el.textContent = `Add to ${b.name}`; });
+  const navBtn = document.querySelector(".nav-links .js-install");
+  if (navBtn) navBtn.textContent = `Add to ${b.name}`;
+
+  // Official browser logo on the install buttons (auto-removed if it can't load).
+  const logoIds = { Chrome: "chrome", Edge: "edge", Firefox: "firefox", Brave: "brave", Opera: "opera" };
+  document.querySelectorAll(".js-browser-logo").forEach((img) => {
+    img.onerror = () => img.remove();
+    img.onload = () => { img.hidden = false; };
+    img.src = `https://cdn.jsdelivr.net/gh/alrra/browser-logos@main/src/${logoIds[b.name]}/${logoIds[b.name]}_64x64.png`;
+  });
+})();
+
+/* ── Hero: the headline types itself ── */
+(() => {
+  const host = document.getElementById("typeline");
+  const phrase = "you already read.";
+  const glyphs = [];
+  for (const ch of phrase) {
+    const s = document.createElement("span");
+    s.className = "g";
+    s.textContent = ch;
+    host.appendChild(s);
+    glyphs.push(s);
+  }
+  const caret = document.createElement("span");
+  caret.className = "tcaret";
+  caret.setAttribute("aria-hidden", "true");
+  host.appendChild(caret);
+
+  if (reducedMotion) {
+    glyphs.forEach((g) => g.classList.add("lit"));
+    caret.remove();
+    return;
+  }
+  let i = 0;
+  const tick = () => {
+    if (i < glyphs.length) {
+      glyphs[i].classList.add("lit");
+      caret.remove();
+      glyphs[i].after(caret);
+      i++;
+      setTimeout(tick, 65 + Math.random() * 95);
+    } else {
+      setTimeout(() => {
+        glyphs.forEach((g) => g.classList.remove("lit"));
+        glyphs[0].before(caret);
+        i = 0;
+        setTimeout(tick, 500);
+      }, 3800);
+    }
+  };
+  setTimeout(tick, 700);
+})();
+
+/* ── Tiny typing engine (mirrors the extension) ── */
+class MiniTyper {
+  constructor({ letters, onUpdate, onFinish }) {
+    this.letters = letters;
+    this.i = 0; this.started = 0; this.correct = 0; this.total = 0;
+    this.onUpdate = onUpdate; this.onFinish = onFinish;
+  }
+  key(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); return; }
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      if (this.i > 0) { this.i--; const L = this.letters[this.i]; L.el.classList.remove("ok", "bad"); this.onUpdate(); }
+      return;
+    }
+    let ch = e.key;
+    if (ch === "Enter") ch = " ";
+    if (ch.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    if (this.i >= this.letters.length) return;
+    if (!this.started) this.started = performance.now();
+    const L = this.letters[this.i];
+    L.el.classList.add(ch === L.char ? "ok" : "bad");
+    this.total++;
+    if (ch === L.char) this.correct++;
+    this.i++;
+    this.onUpdate();
+    if (this.i >= this.letters.length) this.onFinish(this.result());
+  }
+  wpm() {
+    if (!this.started) return 0;
+    const min = (performance.now() - this.started) / 60000;
+    return min > 0 ? Math.round(this.correct / 5 / min) : 0;
+  }
+  result() { return { wpm: this.wpm(), acc: this.total ? Math.round((this.correct / this.total) * 1000) / 10 : 100 }; }
+}
+const NOOP_EL = { classList: { add() {}, remove() {}, contains() { return false; } } };
+
+/* ── Hero demo ── */
+const D1_WORDS = "the quick brown fox jumps over the lazy dog daily".split(" ");
+const d1 = { stage: document.getElementById("d1-stage"), typer: null };
+
+function d1Build() {
+  const stage = d1.stage;
+  stage.innerHTML = "";
+  const area = document.createElement("div");
+  area.className = "type-area idle";
+  area.tabIndex = 0;
+  area.setAttribute("role", "application");
+  area.setAttribute("aria-label", "Interactive typing demo. Click, then type the words shown.");
+  const hint = document.createElement("div");
+  hint.className = "type-hint";
+  hint.textContent = "Click here, then just start typing";
+  const wordsEl = document.createElement("div");
+  wordsEl.className = "type-words";
+  const caret = document.createElement("div");
+  caret.className = "dcaret";
+  wordsEl.appendChild(caret);
+
+  const letters = [];
+  D1_WORDS.forEach((w, wi) => {
+    const wEl = document.createElement("span");
+    wEl.className = "w";
+    for (const ch of w) {
+      const c = document.createElement("span");
+      c.className = "c";
+      c.textContent = ch;
+      wEl.appendChild(c);
+      letters.push({ char: ch, el: c });
+    }
+    wordsEl.appendChild(wEl);
+    if (wi < D1_WORDS.length - 1) letters.push({ char: " ", el: NOOP_EL, wordEl: wEl });
+  });
+
+  area.append(hint, wordsEl);
+  stage.appendChild(area);
+
+  const prog = document.getElementById("d1-prog");
+  const wpmEl = document.getElementById("d1-wpm");
+
+  const positionCaret = () => {
+    const idx = Math.min(d1.typer.i, letters.length - 1);
+    const L = letters[idx];
+    const anchor = L.el === NOOP_EL ? L.wordEl.lastChild : L.el;
+    const r = anchor.getBoundingClientRect();
+    const wr = wordsEl.getBoundingClientRect();
+    const atRight = L.el === NOOP_EL || d1.typer.i >= letters.length;
+    caret.style.left = `${(atRight ? r.right : r.left) - wr.left - 1}px`;
+    caret.style.top = `${r.top - wr.top}px`;
+    caret.style.height = `${r.height}px`;
+  };
+
+  d1.typer = new MiniTyper({
+    letters,
+    onUpdate: () => {
+      positionCaret();
+      const wordIdx = letters.slice(0, d1.typer.i).filter((l) => l.char === " ").length;
+      prog.textContent = `${Math.min(wordIdx + 1, D1_WORDS.length)}/${D1_WORDS.length}`;
+      wpmEl.textContent = d1.typer.started ? `${d1.typer.wpm()} wpm` : "";
+    },
+    onFinish: ({ wpm, acc }) => {
+      const fb =
+        wpm >= 70 && acc >= 97 ? "Blazing fast and barely a slip. Install it and flex properly." :
+        wpm >= 70 ? "Seriously quick. Imagine the stats dashboard after a week." :
+        acc >= 97 ? "Super accurate — speed follows precision, and Typpa tracks both." :
+        "Nice run. The real extension shows you exactly which keys to blame.";
+      stage.innerHTML = `
+        <div class="demo-result">
+          <div class="fb">${fb}</div>
+          <div class="big"><b>${wpm}</b><span>words / min · ${acc}% accuracy</span></div>
+          <div class="small">The extension adds heatmaps, streaks &amp; difficulty modes on top.</div>
+          <button class="btn btn-cta" id="d1-again">Type again</button>
+        </div>`;
+      document.getElementById("d1-again").addEventListener("click", () => { d1Build(); d1.stage.querySelector(".type-area").focus(); });
+      prog.textContent = "done";
+      wpmEl.textContent = "";
+    }
+  });
+
+  area.addEventListener("focus", () => area.classList.remove("idle"));
+  area.addEventListener("blur", () => { if (d1.typer.i === 0) area.classList.add("idle"); });
+  area.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") { e.preventDefault(); d1Build(); d1.stage.querySelector(".type-area").focus(); return; }
+    d1.typer.key(e);
+  });
+  requestAnimationFrame(positionCaret);
+}
+d1Build();
+
+/* ── In-place article demo ── */
+const ip = { active: false, typer: null, original: null };
+const ipText = document.getElementById("ip-text");
+const ipArticle = document.getElementById("ip-article");
+const ipPill = document.getElementById("ip-pill");
+const ipStart = document.getElementById("ip-start");
+const ipHint = document.getElementById("ip-hint");
+
+function ipBegin() {
+  ipStart.blur(); // Space must type, not re-click this button
+  window.getSelection()?.removeAllRanges();
+  ipArticle.classList.add("live"); // user-select: none while the session runs
+
+  ip.original = ipText.textContent;
+  const words = ip.original.split(" ");
+  ipText.innerHTML = "";
+  const letters = [];
+  words.forEach((w, wi) => {
+    for (const ch of w) {
+      const c = document.createElement("span");
+      c.className = "c pend";
+      c.textContent = ch;
+      ipText.appendChild(c);
+      letters.push({ char: ch, el: c });
+    }
+    if (wi < words.length - 1) {
+      ipText.appendChild(document.createTextNode(" "));
+      letters.push({ char: " ", el: NOOP_EL });
+    }
+  });
+
+  const prog = document.getElementById("ip-prog");
+  const wpmEl = document.getElementById("ip-wpm");
+  const markCursor = () => {
+    ipText.querySelectorAll(".cur").forEach((el) => el.classList.remove("cur"));
+    for (let k = ip.typer.i; k < letters.length; k++) {
+      if (letters[k].el !== NOOP_EL) { letters[k].el.classList.add("cur"); break; }
+    }
+  };
+
+  ip.typer = new MiniTyper({
+    letters,
+    onUpdate: () => {
+      markCursor();
+      const wordIdx = letters.slice(0, ip.typer.i).filter((l) => l.el === NOOP_EL).length;
+      prog.textContent = `${Math.min(wordIdx + 1, words.length)}/${words.length}`;
+      wpmEl.textContent = ip.typer.started ? `${ip.typer.wpm()} wpm` : "";
+    },
+    onFinish: ({ wpm, acc }) => {
+      ipEnd();
+      ipStart.textContent = `${wpm} wpm at ${acc}% — now try it on real pages`;
+      ipStart.onclick = () => { window.location.href = document.querySelector(".js-install").href; };
+    }
+  });
+
+  ip.active = true;
+  ipPill.hidden = false;
+  ipHint.hidden = false;
+  ipStart.textContent = "Typing… press Esc to stop";
+  ipStart.onclick = null;
+  markCursor();
+  prog.textContent = `1/${words.length}`;
+  window.addEventListener("keydown", ipKey, true);
+  ipArticle.scrollIntoView({ block: "center", behavior: reducedMotion ? "auto" : "smooth" });
+}
+
+function ipKey(e) {
+  if (!ip.active) return;
+  if (e.key === "Escape") { e.preventDefault(); ipEnd(); return; }
+  if (e.key === "Tab") return; // keyboard users keep tab navigation
+  ip.typer.key(e);
+}
+
+function ipEnd() {
+  ip.active = false;
+  window.removeEventListener("keydown", ipKey, true);
+  ipText.textContent = ip.original;
+  ipArticle.classList.remove("live");
+  ipPill.hidden = true;
+  ipHint.hidden = true;
+  ipStart.textContent = "Try it — type over this article";
+  ipStart.onclick = ipBegin;
+}
+ipStart.onclick = ipBegin;
+
+/* ── Theme mockup switcher ── */
+const swNames = { forest: "forest — the default", dark: "dark — the classic", light: "light — for daywalkers", ocean: "ocean — deep focus", rose: "rose — typing, but make it cute" };
+const mock = document.getElementById("pp-mock");
+document.querySelectorAll(".sw").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    mock.dataset.t = btn.dataset.t;
+    document.querySelectorAll(".sw").forEach((b) => b.classList.toggle("on", b === btn));
+    document.getElementById("sw-label").textContent = swNames[btn.dataset.t];
+  });
+});
+
+/* ── Fact strip: duplicate content for a seamless loop ── */
+(() => {
+  const strip = document.getElementById("strip");
+  strip.innerHTML += strip.innerHTML;
+})();
+
+/* ── Scroll reveal ── */
+const io = new IntersectionObserver((entries) => {
+  for (const en of entries) if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+}, { threshold: 0.12 });
+document.querySelectorAll(".rv").forEach((el) => io.observe(el));
+</script>
+</body>
+</html>
